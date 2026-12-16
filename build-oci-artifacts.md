@@ -1,0 +1,58 @@
+# Publish OCI artifacts
+
+OCI artifacts for this plugin are published to [quay.io/flightctl/flightctl-aap-portal-plugin](https://quay.io/repository/flightctl/flightctl-aap-portal-plugin)
+by the `.github/workflows/publish.yaml` workflow. The artifact is a single OCI image that contains
+both dynamic plugins; it is not runnable, it is consumed by the RHDH/AAP Portal dynamic-plugins installer.
+
+## What the workflow does
+
+On every push to `main` and on every `v*` tag:
+
+1. Computes the image tags: tags push publishes the tag without the leading `v` (`v0.1.0-alpha.0`
+   publishes `0.1.0-alpha.0`); pushes to `main` publish `latest`, `latest-<full-sha>`, and a
+   `git describe`-based version (falling back to `<package-version>-<short-sha>` before the first tag).
+2. Installs the repo toolchain (`corepack`, Node 22, `yarn install --immutable`).
+3. Builds and pushes the image with `rhdh-cli plugin package --container-tool docker`. The CLI exports
+   both plugins (`yarn export-dynamic`), packs each `dist-dynamic` into the image, writes `index.json`
+   and the `io.backstage.dynamic-packages` annotation, and builds a `FROM scratch` image. Labels
+   matching the flightctl convention (`org.flightctl.flightctl-aap-portal-plugin.github.*`) are added.
+4. Verifies the pushed image with `docker buildx imagetools inspect`.
+
+The workflow does not publish to npm and does not run a runtime smoke test; validating the plugin in a
+target AAP Portal is manual.
+
+## Required secrets
+
+- `QUAY_FLIGHTCTL_INFRA_ROBOT_USERNAME`
+- `QUAY_FLIGHTCTL_INFRA_ROBOT_PASSWORD`
+
+Both are shared flightctl org robot credentials with push access to the `quay.io/flightctl` namespace;
+the `flightctl-aap-portal-plugin` repository must exist and be public before the first publish.
+
+## Release process
+
+1. Bump the version in all three packages (`plugins/flightctl-aap-portal-plugin{,-backend,-common}/package.json`).
+2. Update `COMPATIBILITY.md` for the new version.
+3. Merge to `main` (publishes `latest`, `latest-<sha>` and the describe version).
+4. Tag the release commit: `git tag v<version> && git push origin v<version>` (publishes `<version>`).
+
+## Enabling the plugin
+
+In the host's `dynamic-plugins.yaml`, reference the same image twice, once per package, and enable both;
+then set `flightctlAapPortalPlugin.api.baseUrl` (`ui.baseUrl` is optional):
+
+```yaml
+plugins:
+  - package: oci://quay.io/flightctl/flightctl-aap-portal-plugin:0.1.0-alpha.0!internal-backstage-plugin-flightctl-aap-portal-plugin
+    enabled: true
+  - package: oci://quay.io/flightctl/flightctl-aap-portal-plugin:0.1.0-alpha.0!internal-backstage-plugin-flightctl-aap-portal-plugin-backend
+    enabled: true
+```
+
+The common package is embedded in both dynamic plugins and is not published separately; the backend also
+embeds `@ansible/portal-plugin-node` and `@ansible/portal-extension-common`. The frontend keeps
+`@ansible/aap-app-auth` and `@ansible/portal-extension-api` as host-provided peer dependencies, so the
+artifact is only valid inside the AAP Portal runtime.
+
+`supported-versions` in the exported package metadata is taken from `backstage.json` (currently
+`1.54.9`); the target AAP Portal's RHDH version should match. Check `COMPATIBILITY.md` before deploying.

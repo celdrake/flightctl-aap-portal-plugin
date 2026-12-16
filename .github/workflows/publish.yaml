@@ -1,0 +1,95 @@
+name: Publish OCI image
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+env:
+  IMAGE: quay.io/flightctl/flightctl-aap-portal-plugin
+
+permissions:
+  contents: read
+
+jobs:
+  generate-tags:
+    runs-on: ubuntu-24.04
+    outputs:
+      image_tags: ${{ steps.get-tags.outputs.image_tags }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Generate image tags
+        id: get-tags
+        run: |
+          if ${{ github.ref_type == 'tag' }}; then
+            image_tags="${GITHUB_REF_NAME#v}"
+          elif [ "${GITHUB_REF}" = "refs/heads/main" ]; then
+            short_sha="${GITHUB_SHA::8}"
+            if describe=$(git describe --long --tags 2>/dev/null); then
+              describe="${describe#v}"
+            else
+              version=$(grep -m1 '"version"' plugins/flightctl-aap-portal-plugin/package.json | cut -d'"' -f4)
+              describe="${version}-${short_sha}"
+            fi
+            image_tags="latest latest-${GITHUB_SHA} ${describe}"
+          else
+            echo "::error::The publish workflow only runs on main or on v* tags, not ${GITHUB_REF}"
+            exit 1
+          fi
+          echo "image_tags=${image_tags}" >> "$GITHUB_OUTPUT"
+          echo "image_tags=${image_tags}"
+
+  publish:
+    needs: [generate-tags]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+
+      - run: corepack enable
+      - run: yarn install --immutable
+
+      - name: Login to Quay.io
+        env:
+          QUAY_USER: ${{ secrets.QUAY_FLIGHTCTL_INFRA_ROBOT_USERNAME }}
+          QUAY_PASSWORD: ${{ secrets.QUAY_FLIGHTCTL_INFRA_ROBOT_PASSWORD }}
+        run: echo "$QUAY_PASSWORD" | docker login quay.io -u "$QUAY_USER" --password-stdin
+
+      - name: Build and push image
+        env:
+          IMAGE_TAGS: ${{ needs.generate-tags.outputs.image_tags }}
+        run: |
+          set -euo pipefail
+          set -- $IMAGE_TAGS
+          first="$1"
+          yarn rhdh-cli plugin package \
+            --tag "${IMAGE}:${first}" \
+            --container-tool docker \
+            --label org.flightctl.flightctl-aap-portal-plugin.github.repository=${{ github.repository }} \
+            --label org.flightctl.flightctl-aap-portal-plugin.github.actor=${{ github.actor }} \
+            --label org.flightctl.flightctl-aap-portal-plugin.github.run_id=${{ github.run_id }} \
+            --label org.flightctl.flightctl-aap-portal-plugin.github.sha=${{ github.sha }} \
+            --label org.flightctl.flightctl-aap-portal-plugin.github.ref_name=${{ github.ref_name }}
+          docker push "${IMAGE}:${first}"
+          shift
+          for tag in "$@"; do
+            docker tag "${IMAGE}:${first}" "${IMAGE}:${tag}"
+            docker push "${IMAGE}:${tag}"
+          done
+
+      - name: Verify published image
+        env:
+          IMAGE_TAGS: ${{ needs.generate-tags.outputs.image_tags }}
+        run: |
+          set -euo pipefail
+          docker buildx imagetools inspect "${IMAGE}:${IMAGE_TAGS%% *}"

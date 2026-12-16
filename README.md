@@ -23,3 +23,9 @@ optional `ui.baseUrl`.
 The AAP SDK dependencies use the published `@ansible` preview packages at
 `0.1.0-alpha.1` (source revision
 [`8c48ced`](https://github.com/ansible/ansible-backstage-plugins/commit/8c48ced9fcdc31ccce9f270200596f4f83410357)).
+
+## Distribution
+
+The plugin is published to `quay.io/flightctl/flightctl-aap-portal-plugin` as an OCI artifact
+containing both the frontend and backend dynamic plugins. See [build-oci-artifacts.md](build-oci-artifacts.md)
+for the release process and [COMPATIBILITY.md](COMPATIBILITY.md) for the compatibility matrix.
