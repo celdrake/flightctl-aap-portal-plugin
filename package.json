@@ -19,15 +19,6 @@
     "prettier:fix": "prettier --write .",
     "new": "backstage-cli new"
   },
-  "backstage": {
-    "cli": {
-      "new": {
-        "globals": {
-          "license": "UNLICENSED"
-        }
-      }
-    }
-  },
   "workspaces": [
     "plugins/*"
   ],
