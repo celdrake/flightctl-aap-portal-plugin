@@ -6,7 +6,6 @@ import { useFlightCtlAapPortalConfig } from '../../hooks/useFlightctlAapPortalPl
 type GlobalErrorMode =
   | 'accessDenied'
   | 'noOrganization'
-  | 'organizationUnavailable'
   | 'apiError'
   | 'permissionsError';
 
@@ -21,11 +20,6 @@ const getErrorMessage = (brandName: string, mode: GlobalErrorMode) => {
       return {
         title: 'User does not belong to an organization',
         body: 'Your user is not a member of any organization. Ask your administrator to add you to one, then sign out and sign in again to refresh your session.',
-      };
-    case 'organizationUnavailable':
-      return {
-        title: 'Selected organization is no longer available',
-        body: 'The organization you selected is no longer available to your account. Sign out and sign in again to choose another one.',
       };
     case 'apiError':
       return {

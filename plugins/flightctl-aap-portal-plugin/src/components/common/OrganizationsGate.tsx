@@ -47,13 +47,13 @@ export const chooseOrganizationId = (
   return undefined;
 };
 
-/** A stored choice the server no longer reports is a hard error, not a reset. */
+/** A stored choice the server no longer reports is dropped; first-time flow applies. */
 export const storedOrganizationIsUnavailable = (
   storedId: string | undefined,
   organizations: readonly PortalOrganization[],
 ): boolean => !!storedId && !organizations.some(org => org.id === storedId);
 
-type ErrorMode = 'apiError' | 'noOrganization' | 'organizationUnavailable';
+type ErrorMode = 'apiError' | 'noOrganization';
 
 const readOrganizations = (body: unknown): PortalOrganization[] => {
   const items = (body as { organizations?: unknown } | undefined)
@@ -206,13 +206,11 @@ export const OrganizationsGate = ({ children }: PropsWithChildren) => {
           setStatus('error');
           return;
         }
-        const storedId = readStoredOrganizationId();
+        let storedId = readStoredOrganizationId();
         if (storedOrganizationIsUnavailable(storedId, available)) {
-          // Clear it so signing out and back in shows the selector again.
+          // Stored org is gone; treat this as first-time use.
           storeOrganizationId(undefined);
-          setErrorMode('organizationUnavailable');
-          setStatus('error');
-          return;
+          storedId = undefined;
         }
         const chosen = chooseOrganizationId(storedId, available);
         storeOrganizationId(chosen);
