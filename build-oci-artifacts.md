@@ -38,16 +38,25 @@ the `flightctl-aap-portal-plugin` repository must exist and be public before the
 
 ## Enabling the plugin
 
-In the host's `dynamic-plugins.yaml`, reference the same image twice, once per package, and enable both;
-then set `flightctlAapPortalPlugin.api.baseUrl` (`ui.baseUrl` is optional):
+See [QUICKSTART.md](QUICKSTART.md) for the minimal end-to-end setup (install,
+configure, RBAC, sidebar, deployment readiness). In short: reference the same image
+twice in the host's `dynamic-plugins.yaml`, once per package, and enable both:
 
 ```yaml
 plugins:
-  - package: oci://quay.io/flightctl/flightctl-aap-portal-plugin:0.1.0-alpha.0!internal-backstage-plugin-flightctl-aap-portal-plugin
+- package: oci://quay.io/flightctl/flightctl-aap-portal-plugin:<tag>!internal-backstage-plugin-flightctl-aap-portal-plugin
     enabled: true
-  - package: oci://quay.io/flightctl/flightctl-aap-portal-plugin:0.1.0-alpha.0!internal-backstage-plugin-flightctl-aap-portal-plugin-backend
+- package: oci://quay.io/flightctl/flightctl-aap-portal-plugin:<tag>!internal-backstage-plugin-flightctl-aap-portal-plugin-backend
     enabled: true
 ```
+
+`dynamic-plugins.yaml` only installs and enables the plugins; set
+`flightctlAapPortalPlugin.*` in the host's app-config (the same file(s) that
+hold the `portal.*` config). `api.baseUrl` is required over HTTPS; without it
+the backend returns 500 and reports `DEGRADED` health. `ui.baseUrl`,
+`brandName`, and `skipTlsVerify` are optional. The full key list, RBAC
+policy, and sidebar navigation are covered in the quickstart and in
+[plugins/flightctl-aap-portal-plugin/README.md](plugins/flightctl-aap-portal-plugin/README.md).
 
 The common package is embedded in both dynamic plugins and is not published separately; the backend also
 embeds `@ansible/portal-plugin-node` and `@ansible/portal-extension-common`. The frontend keeps

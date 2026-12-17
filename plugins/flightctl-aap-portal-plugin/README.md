@@ -1,7 +1,7 @@
 # Flightctl Ansible Automation Portal plugin
 
 This plugin adds fleet management pages to the Ansible Automation Portal for
-Flightctl edge assets.
+Flight Control edge assets.
 
 ## What users can do
 
@@ -9,12 +9,21 @@ Flightctl edge assets.
 - Open fleet details to inspect devices, events, operating systems, and apps.
 - Set a fleet's operating system target from the software catalog, when they
   have permission to update fleets.
-- Open a fleet in the configured Flightctl UI for app, maintenance-window, and
+- Open a fleet in the configured Flight Control UI for app, maintenance-window, and
   other device management.
-- Switch Flightctl organizations when they have access to more than one.
+- Switch Flight Control organizations when they have access to more than one.
 
 The fleet pages are available at `/edge-management/fleets`. Opening
 `/edge-management` redirects to the fleet list.
+
+## Prerequisites
+
+- An AAP Portal / RHDH host whose host API version matches the plugin's
+  (`0.1.0`; see `COMPATIBILITY.md` in the repo root).
+- A Flight Control API endpoint reachable over HTTPS from the portal backend.
+- To login, your user needs at least one Flight Control organization matching a Portal
+  organization they belong to; matches are narrowed to Portal organization
+  memberships, so a user with no matching organization sees no fleets.
 
 ## Portal operator setup
 
@@ -34,10 +43,20 @@ flightctlAapPortalPlugin:
 `enabled` defaults to `true`. `brandName` defaults to `Flight Control` and
 controls the name shown in the plugin's messages and links.
 
-`api.baseUrl` is required and must point to the HTTPS Flightctl API. `ui.baseUrl`
-is optional; when configured, the plugin shows links to the Flightctl UI.
+`api.baseUrl` is required and must point to the HTTPS Flight Control API. `ui.baseUrl`
+is optional; when configured, the plugin shows links to the Flight Control UI.
 `api.skipTlsVerify` defaults to `false`. Enable it only when a non-production
-Flightctl endpoint uses a self-signed certificate.
+Flight Control endpoint uses a self-signed certificate.
+
+When `api.baseUrl` is missing, every backend route returns 500 with
+`Configure flightctlAapPortalPlugin.api.baseUrl.` and the plugin health status
+reports `DEGRADED`.
+
+Setting `enabled: false` hides the plugin's frontend pages; the backend keeps
+serving its routes. Configuration (including the backend-only `api.*` keys)
+lives in the host's app-config — the same file(s) that hold the `portal.*`
+config — not in `dynamic-plugins.yaml`, which only installs and enables the
+plugins.
 
 ## Fleet update authorization
 
@@ -61,8 +80,8 @@ g, group:default/fleet-operators, role:default/fleet-updaters
 
 Merge the YAML into the host's existing configuration and policy file, and
 replace the example role and group with the entities used by your deployment.
-Users also need the Flightctl `fleets.patch` permission in the selected
-organization; the host permission and Flightctl permission are separate checks.
+Users also need the Flight Control `fleets.patch` permission in the selected
+organization; the host permission and Flight Control permission are separate checks.
 
 ## Sidebar navigation
 
