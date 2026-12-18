@@ -62,9 +62,15 @@ plugins.
 
 The backend registers the host permission
 `flightctl-aap-portal-plugin.fleet.update` (action `update`) and requires the
-host permission policy to allow it before submitting a fleet OS update. In an
-RHDH host using RBAC, enable the permission backend if it is not already enabled
-and add an allow rule to the configured policy CSV:
+host permission policy to allow it before submitting a fleet update.
+Grant the host permission only to users trusted to edit fleets. Flight Control's
+`fleets.patch` permission allows changes to any writable fleet field, subject
+to its validations. The plugin's current capabilities are only to edit the OS, while the
+registered operation accepts changes under `/spec`; future UI features can be implemented
+without making changes to the operation contract.
+
+In an RHDH host using RBAC, enable the permission backend if it is not already
+enabled and add an allow rule to the configured policy CSV:
 
 ```yaml
 permission:

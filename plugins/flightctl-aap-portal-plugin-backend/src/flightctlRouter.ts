@@ -213,11 +213,9 @@ function readBoundedQueryLimit(
 }
 
 /**
- * Transport-level check for the only patch the UI sends today: one `replace`
- * on the fleet OS path. It is narrower than the operation's declared `/spec`
- * JSON Patch schema, which the dispatcher validates for every call.
- * shortcut: only the OS update is supported; broaden this (or drop it and rely
- * on the schema) when other fleet sections become editable.
+ * The REST route accepts one `replace` operation on the fleet OS path.
+ * The operation's declared `/spec` schema is intentionally kept broad,
+ * to support future plugin features that edit other `/spec` sections.
  */
 export function isFleetPatch(value: unknown): value is PatchRequest {
   if (!Array.isArray(value) || value.length !== 1) return false;
