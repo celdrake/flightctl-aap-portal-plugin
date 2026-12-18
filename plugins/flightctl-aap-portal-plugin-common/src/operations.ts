@@ -7,6 +7,8 @@ export const fleetUpdatePermission = createPermission({
   attributes: { action: 'update' },
 });
 
+// Keep the operation broader than today's OS-only UI so future fleet editors
+// can update other /spec fields without changing this contract.
 const fleetPatchSchema = {
   type: 'array',
   minItems: 1,
